@@ -18,6 +18,14 @@ const activities = [
 
 const activityIcons = ["👨‍🎓", "👩‍🏫", "🏫", "📝", "📊", "📩", "💳"];
 
+const activityLinks: Record<string, string> = {
+  "Student registration": "/admin/students",
+  "Teacher management": "/admin/teachers",
+  "Class management": "/admin/classes",
+  "Examination management": "/admin/results",
+  "Results publication": "/admin/results",
+};
+
 export default function AdminDashboard() {
   return (
     <main className="min-h-screen bg-slate-100 flex">
@@ -30,11 +38,13 @@ export default function AdminDashboard() {
             🏠 Dashboard
           </a>
 
-          {activities.map((activity) => (
-            activity === "Student registration" ? (
+          {activities.map((activity) => {
+            const href = activityLinks[activity];
+
+            return href ? (
               <a
                 key={activity}
-                href="/admin/students"
+                href={href}
                 className="block p-3 rounded-lg hover:bg-blue-900 text-sm"
               >
                 {activity}
@@ -42,12 +52,13 @@ export default function AdminDashboard() {
             ) : (
               <div
                 key={activity}
-                className="p-3 rounded-lg hover:bg-blue-900 cursor-pointer text-sm"
+                className="p-3 rounded-lg text-sm text-blue-300 opacity-70"
               >
                 {activity}
+                <span className="block text-xs mt-1">Coming soon</span>
               </div>
-            )
-          ))}
+            );
+          })}
 
           <a href="/" className="block p-3 mt-8 text-blue-200">
             ← Back to Website
@@ -86,6 +97,7 @@ export default function AdminDashboard() {
                     {stat.value}
                   </h3>
                 </div>
+
                 <div className={`${stat.color} p-4 rounded-xl text-2xl`}>
                   {stat.icon}
                 </div>
@@ -99,6 +111,7 @@ export default function AdminDashboard() {
             <h3 className="text-xl font-bold text-blue-950">
               School Management
             </h3>
+
             <p className="text-slate-500 text-sm mt-2">
               Manage your school operations from one place.
             </p>
@@ -110,27 +123,33 @@ export default function AdminDashboard() {
                     <p className="text-2xl mb-3">
                       {activityIcons[index]}
                     </p>
+
                     <h4 className="font-bold text-slate-800">
                       {activity}
                     </h4>
+
                     <p className="text-xs text-slate-400 mt-2">
-                      Management module
+                      {activityLinks[activity]
+                        ? "Open management module"
+                        : "Coming soon"}
                     </p>
                   </>
                 );
 
-                return activity === "Student registration" ? (
+                const href = activityLinks[activity];
+
+                return href ? (
                   <a
                     key={activity}
-                    href="/admin/students"
-                    className="border rounded-xl p-5 hover:border-blue-500 block"
+                    href={href}
+                    className="border rounded-xl p-5 hover:border-blue-500 hover:bg-blue-50 transition block"
                   >
                     {cardContent}
                   </a>
                 ) : (
                   <div
                     key={activity}
-                    className="border rounded-xl p-5 hover:border-blue-500"
+                    className="border rounded-xl p-5 opacity-70"
                   >
                     {cardContent}
                   </div>
