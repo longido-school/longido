@@ -32,6 +32,14 @@ const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [search, setSearch] = useState("");
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editExamNumber, setEditExamNumber] = useState("");
+  const [editClassName, setEditClassName] = useState("");
+  const [editGender, setEditGender] = useState("");
+  const [editParentPhone, setEditParentPhone] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingStudentId, setDeletingStudentId] = useState<string | null>(null);
 
 type ExcelStudent = {
   full_name: string;
@@ -354,6 +362,106 @@ const excelNewStudents = useMemo(() => {
 
   const maleCount = students.filter((s) => s.gender === "Male").length;
   const femaleCount = students.filter((s) => s.gender === "Female").length;
+
+  function startEditing(student: Student) {
+    setEditingStudent(student);
+    setEditName(student.full_name);
+    setEditExamNumber(student.exam_number);
+    setEditClassName(student.class_name);
+    setEditGender(student.gender);
+    setEditParentPhone(student.parent_phone);
+    setMessage("");
+  }
+
+  async function saveStudentChanges(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editingStudent) return;
+
+    setSavingEdit(true);
+    setMessage("");
+
+    const { data, error } = await supabase
+      .from("students")
+      .update({
+        full_name: editName.trim(),
+        exam_number: editExamNumber.trim(),
+        class_name: editClassName,
+        gender: editGender,
+        parent_phone: editParentPhone.trim(),
+      })
+      .eq("id", editingStudent.id)
+      .select()
+      .single();
+
+    if (error) {
+      setMessage(
+        error.code === "23505"
+          ? "Namba hii ya mtihani tayari inatumiwa na mwanafunzi mwingine."
+          : "Imeshindikana kusasisha taarifa: " + error.message
+      );
+      setSavingEdit(false);
+      return;
+    }
+
+    setStudents((previous) =>
+      previous.map((student) =>
+        student.id === editingStudent.id ? data : student
+      )
+    );
+    setEditingStudent(null);
+    setMessage("Taarifa za mwanafunzi zimesasishwa kikamilifu.");
+    setSavingEdit(false);
+  }
+
+  async function deleteStudent(student: Student) {
+    const confirmed = window.confirm(
+      `Una uhakika unataka kufuta rekodi ya ${student.full_name} (${student.exam_number})?`
+    );
+    if (!confirmed) return;
+
+    setDeletingStudentId(student.id);
+    setMessage("");
+
+    // Preserve historical results: never delete a student who has exam results.
+    const { count, error: resultsError } = await supabase
+      .from("exam_results")
+      .select("id", { count: "exact", head: true })
+      .eq("student_id", student.id);
+
+    if (resultsError) {
+      setMessage(
+        "Imeshindikana kuthibitisha kama mwanafunzi ana matokeo. Hakuna kilichofutwa: " +
+          resultsError.message
+      );
+      setDeletingStudentId(null);
+      return;
+    }
+
+    if ((count ?? 0) > 0) {
+      setMessage(
+        `Mwanafunzi ${student.full_name} ana matokeo ${count}. Hawezi kufutwa ili kulinda historia ya mitihani.`
+      );
+      setDeletingStudentId(null);
+      return;
+    }
+
+    const { error: deleteError } = await supabase
+      .from("students")
+      .delete()
+      .eq("id", student.id);
+
+    if (deleteError) {
+      setMessage("Imeshindikana kufuta mwanafunzi: " + deleteError.message);
+      setDeletingStudentId(null);
+      return;
+    }
+
+    setStudents((previous) =>
+      previous.filter((item) => item.id !== student.id)
+    );
+    setMessage("Mwanafunzi amefutwa kikamilifu.");
+    setDeletingStudentId(null);
+  }
 
   return (
     <main className="min-h-screen bg-slate-100 text-slate-800">
@@ -685,7 +793,8 @@ const excelNewStudents = useMemo(() => {
                   <th className="p-4">Exam Number</th>
                   <th className="p-4">Class</th>
                   <th className="p-4">Gender</th>
-                  <th className="p-4 rounded-tr-lg">Parent Phone</th>
+                  <th className="p-4">Parent Phone</th>
+                  <th className="p-4 rounded-tr-lg">Actions</th>
                 </tr>
               </thead>
 
@@ -706,12 +815,31 @@ const excelNewStudents = useMemo(() => {
                     <td className="p-4 font-medium">
                       {student.parent_phone}
                     </td>
+                    <td className="p-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditing(student)}
+                          className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteStudent(student)}
+                          disabled={deletingStudentId === student.id}
+                          className="rounded-lg bg-red-100 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-200 disabled:opacity-50"
+                        >
+                          {deletingStudentId === student.id ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
 
                 {!fetching && filteredStudents.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="p-10 text-center text-slate-500">
+                    <td colSpan={6} className="p-10 text-center text-slate-500">
                       No students found.
                     </td>
                   </tr>
@@ -719,7 +847,7 @@ const excelNewStudents = useMemo(() => {
 
                 {fetching && (
                   <tr>
-                    <td colSpan={5} className="p-10 text-center text-slate-500">
+                    <td colSpan={6} className="p-10 text-center text-slate-500">
                       Loading students...
                     </td>
                   </tr>
@@ -728,6 +856,125 @@ const excelNewStudents = useMemo(() => {
             </table>
           </div>
         </section>
+
+        {editingStudent && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+              <div className="mb-6 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-extrabold text-slate-900">
+                    Edit Student Details
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Update the student's registration information.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingStudent(null)}
+                  className="rounded-lg px-3 py-2 text-xl font-bold text-slate-500 hover:bg-slate-100"
+                  aria-label="Close edit form"
+                >
+                  ×
+                </button>
+              </div>
+
+              <form onSubmit={saveStudentChanges} className="space-y-5">
+                <div>
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    Student Full Name *
+                  </label>
+                  <input
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Examination Number *
+                    </label>
+                    <input
+                      required
+                      value={editExamNumber}
+                      onChange={(e) => setEditExamNumber(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Class / Form *
+                    </label>
+                    <select
+                      required
+                      value={editClassName}
+                      onChange={(e) => setEditClassName(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select Form</option>
+                      {classes.map((item) => (
+                        <option key={item.id} value={item.class_name}>
+                          {item.class_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Gender *
+                    </label>
+                    <select
+                      required
+                      value={editGender}
+                      onChange={(e) => setEditGender(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select gender</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      Parent Phone Number *
+                    </label>
+                    <input
+                      required
+                      type="tel"
+                      value={editParentPhone}
+                      onChange={(e) => setEditParentPhone(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 p-3 text-slate-900 outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setEditingStudent(null)}
+                    disabled={savingEdit}
+                    className="rounded-xl border border-slate-300 px-5 py-3 font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="rounded-xl bg-blue-950 px-5 py-3 font-bold text-white hover:bg-blue-900 disabled:opacity-60"
+                  >
+                    {savingEdit ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         <footer className="text-center text-xs text-slate-500 mt-10">
           © 2026 LONGIDO SCHOOL MANAGEMENT SYSTEM
