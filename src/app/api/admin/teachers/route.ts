@@ -415,7 +415,6 @@ export async function PATCH(request: NextRequest) {
         .eq("teacher_id", teacherId);
 
       if (deleteError) throw deleteError;
-
       if (classIds.length > 0) {
         const assignments = classIds.map((classId) => ({
           teacher_id: teacherId,
@@ -447,14 +446,11 @@ export async function PATCH(request: NextRequest) {
         );
       }
     }
-
     return NextResponse.json({
       message: "Taarifa za mwalimu zimehifadhiwa.",
     });
-
   } catch (error) {
   console.error("PATCH teacher error:", error);
-
   return NextResponse.json(
     {
       error: "Imeshindikana kuhifadhi mabadiliko ya mwalimu.",
@@ -463,17 +459,12 @@ export async function PATCH(request: NextRequest) {
   );
 }
 }
-
-
 // DELETE: Kufuta mwalimu ikiwa hana historia ya mitihani/matokeo
 export async function DELETE(request: NextRequest) {
   let deleteStage = "starting";
-
   try {
     deleteStage = "authorize admin";
-
     const auth = await authorizeAdmin();
-
     if (!auth.authorized) {
       return NextResponse.json(
         { error: "Huna ruhusa ya kufanya kitendo hiki." },
@@ -482,9 +473,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     deleteStage = "read request";
-
     const body = await request.json();
-
     const teacherId =
       typeof body.teacher_id === "string"
         ? body.teacher_id.trim()
@@ -498,7 +487,6 @@ export async function DELETE(request: NextRequest) {
     }
 
     deleteStage = "find teacher";
-
     const { data: teacher, error: teacherError } =
       await supabaseAdmin
         .from("profiles")
