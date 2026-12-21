@@ -7,8 +7,9 @@ import { supabase } from "@/lib/supabase";
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
-const [authReady, setAuthReady] = useState(false);
-const [hasSession, setHasSession] = useState(false);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -17,118 +18,51 @@ const [hasSession, setHasSession] = useState(false);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    let mounted = true;
 
-useEffect(() => {
-  let mounted = true;
+    async function initializeAuth() {
+      try {
+        const { data, error } = await supabase.auth.getSession();
 
-  async function initializeAuth() {
-    try {
-      const url = new URL(window.location.href);
-
-      const queryParams = url.searchParams;
-      const hashParams = new URLSearchParams(
-        url.hash.substring(1)
-      );
-
-      const authError =
-        queryParams.get("error_description") ||
-        hashParams.get("error_description");
-
-      if (authError) {
-        if (mounted) {
-          setMessage(authError);
-          setAuthReady(true);
-        }
-        return;
-      }
-
-      const code = queryParams.get("code");
-
-      if (code) {
-        const { data, error } =
-          await supabase.auth.exchangeCodeForSession(code);
-
-        if (error) {
-          if (mounted) setMessage(error.message);
-        } else if (mounted) {
-          setHasSession(!!data.session);
-        }
-
-        window.history.replaceState(
-          {},
-          document.title,
-          window.location.pathname
-        );
-
-        if (mounted) setAuthReady(true);
-        return;
-      }
-
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
-
-      if (accessToken && refreshToken) {
-        const { data, error } = await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-
-        if (error) {
-          if (mounted) setMessage(error.message);
-        } else if (mounted) {
-          setHasSession(!!data.session);
-        }
-
-        window.history.replaceState(
-          {},
-          document.title,
-          window.location.pathname
-        );
-
-        if (mounted) setAuthReady(true);
-        return;
-      }
-
-      const { data, error } = await supabase.auth.getSession();
-
-      if (mounted) {
-        setHasSession(!!data.session);
+        if (!mounted) return;
 
         if (error) {
           setMessage(error.message);
-        } else if (!data.session) {
+        } else if (data.session) {
+          setHasSession(true);
+        } else {
           setMessage(
             "Session haipo au link si sahihi. Tafadhali omba link mpya."
           );
         }
 
         setAuthReady(true);
-      }
-    } catch {
-      if (mounted) {
-        setMessage("Hitilafu imetokea wakati wa kuthibitisha link.");
-        setAuthReady(true);
+      } catch {
+        if (mounted) {
+          setMessage("Hitilafu imetokea wakati wa kuthibitisha session.");
+          setAuthReady(true);
+        }
       }
     }
-  }
 
-  initializeAuth();
+    initializeAuth();
 
-  return () => {
-    mounted = false;
-  };
-}, []);
-
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   async function handleUpdate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
     setSuccess(false);
 
-      if (!authReady || !hasSession) {
-    setMessage("Authentication session haipo. Tafadhali fungua invitation link mpya.");
-    return;
-  }
+    if (!authReady || !hasSession) {
+      setMessage("Authentication session haipo. Tafadhali omba link mpya.");
+      return;
+    }
+
     if (password.length < 8) {
       setMessage("Password lazima iwe na angalau herufi 8.");
       return;
@@ -141,9 +75,7 @@ useEffect(() => {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.updateUser({
-      password,
-    });
+    const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
       setMessage(error.message);
@@ -161,7 +93,7 @@ useEffect(() => {
     }, 2000);
   }
 
-  const eyeIcon = (visible: boolean) => (
+  const eyeIcon = (visible: boolean) =>
     visible ? (
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -194,8 +126,7 @@ useEffect(() => {
         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
         <circle cx="12" cy="12" r="3" />
       </svg>
-    )
-  );
+    );
 
   return (
     <main className="min-h-screen bg-slate-100 flex items-center justify-center p-5">
@@ -229,7 +160,6 @@ useEffect(() => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                title={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-blue-900"
               >
                 {eyeIcon(showPassword)}
@@ -255,9 +185,12 @@ useEffect(() => {
 
               <button
                 type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                title={showConfirmPassword ? "Hide password" : "Show password"}
+                onClick={() =>
+                  setShowConfirmPassword(!showConfirmPassword)
+                }
+                aria-label={
+                  showConfirmPassword ? "Hide password" : "Show password"
+                }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-blue-900"
               >
                 {eyeIcon(showConfirmPassword)}
@@ -266,7 +199,11 @@ useEffect(() => {
           </div>
 
           {message && (
-            <p className={`text-sm ${success ? "text-green-600" : "text-red-600"}`}>
+            <p
+              className={`text-sm ${
+                success ? "text-green-600" : "text-red-600"
+              }`}
+            >
               {message}
             </p>
           )}
