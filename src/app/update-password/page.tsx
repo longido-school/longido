@@ -17,59 +17,108 @@ const [hasSession, setHasSession] = useState(false);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+
+useEffect(() => {
+  let mounted = true;
+
   async function initializeAuth() {
-    const hashParams = new URLSearchParams(
-      window.location.hash.substring(1)
-    );
+    try {
+      const url = new URL(window.location.href);
 
-    const accessToken = hashParams.get("access_token");
-    const refreshToken = hashParams.get("refresh_token");
-    const authError = hashParams.get("error_description");
+      const queryParams = url.searchParams;
+      const hashParams = new URLSearchParams(
+        url.hash.substring(1)
+      );
 
-    if (authError) {
-      setMessage(decodeURIComponent(authError.replace(/\+/g, " ")));
-      setAuthReady(true);
-      return;
-    }
+      const authError =
+        queryParams.get("error_description") ||
+        hashParams.get("error_description");
 
-    if (accessToken && refreshToken) {
-      const { data, error } = await supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
+      if (authError) {
+        if (mounted) {
+          setMessage(authError);
+          setAuthReady(true);
+        }
+        return;
+      }
 
-      if (error) {
-        setMessage(error.message);
-      } else {
-        setHasSession(!!data.session);
+      const code = queryParams.get("code");
+
+      if (code) {
+        const { data, error } =
+          await supabase.auth.exchangeCodeForSession(code);
+
+        if (error) {
+          if (mounted) setMessage(error.message);
+        } else if (mounted) {
+          setHasSession(!!data.session);
+        }
 
         window.history.replaceState(
           {},
           document.title,
-          window.location.pathname + window.location.search
+          window.location.pathname
         );
+
+        if (mounted) setAuthReady(true);
+        return;
       }
 
-      setAuthReady(true);
-      return;
+      const accessToken = hashParams.get("access_token");
+      const refreshToken = hashParams.get("refresh_token");
+
+      if (accessToken && refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+
+        if (error) {
+          if (mounted) setMessage(error.message);
+        } else if (mounted) {
+          setHasSession(!!data.session);
+        }
+
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname
+        );
+
+        if (mounted) setAuthReady(true);
+        return;
+      }
+
+      const { data, error } = await supabase.auth.getSession();
+
+      if (mounted) {
+        setHasSession(!!data.session);
+
+        if (error) {
+          setMessage(error.message);
+        } else if (!data.session) {
+          setMessage(
+            "Session haipo au link si sahihi. Tafadhali omba link mpya."
+          );
+        }
+
+        setAuthReady(true);
+      }
+    } catch {
+      if (mounted) {
+        setMessage("Hitilafu imetokea wakati wa kuthibitisha link.");
+        setAuthReady(true);
+      }
     }
-
-    const { data, error } = await supabase.auth.getSession();
-
-    setHasSession(!!data.session);
-
-    if (error) {
-      setMessage(error.message);
-    } else if (!data.session) {
-      setMessage("Invitation session haipo. Tafadhali tumia link mpya.");
-    }
-
-    setAuthReady(true);
   }
 
   initializeAuth();
+
+  return () => {
+    mounted = false;
+  };
 }, []);
+
 
   async function handleUpdate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

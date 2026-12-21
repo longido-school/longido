@@ -2,6 +2,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const roleHome: Record<string, string> = {
+  admin: "/admin",
+  teacher: "/teacher",
+  class_patron: "/class-patron",
+  stream_teacher: "/stream-teacher",
+  academic: "/academic",
+  headmaster: "/headmaster",
+};
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -33,8 +42,19 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isAdminPage = path.startsWith("/admin");
-  const isTeacherPage = path.startsWith("/teacher");
+
+  const protectedAreas = [
+    "/admin",
+    "/teacher",
+    "/class-patron",
+    "/stream-teacher",
+    "/academic",
+    "/headmaster",
+  ];
+
+  const requestedArea = protectedAreas.find(
+    (area) => path === area || path.startsWith(`${area}/`)
+  );
 
   function redirectWithCookies(destination: string) {
     const url = request.nextUrl.clone();
@@ -49,33 +69,44 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  if ((isAdminPage || isTeacherPage) && !user) {
+  if (!requestedArea) {
+    return supabaseResponse;
+  }
+
+  if (!user) {
     return redirectWithCookies("/login");
   }
 
-  if (isAdminPage || isTeacherPage) {
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user!.id)
-      .single();
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
 
-    if (error || !profile) {
-      return redirectWithCookies("/login");
-    }
+  if (error || !profile) {
+    return redirectWithCookies("/login");
+  }
 
-    if (isAdminPage && profile.role !== "admin") {
-      return redirectWithCookies("/teacher");
-    }
+  const correctHome = roleHome[profile.role];
 
-    if (isTeacherPage && profile.role !== "teacher") {
-      return redirectWithCookies("/admin");
-    }
+  if (!correctHome) {
+    return redirectWithCookies("/login");
+  }
+
+  if (requestedArea !== correctHome) {
+    return redirectWithCookies(correctHome);
   }
 
   return supabaseResponse;
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/teacher/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/teacher/:path*",
+    "/class-patron/:path*",
+    "/stream-teacher/:path*",
+    "/academic/:path*",
+    "/headmaster/:path*",
+  ],
 };

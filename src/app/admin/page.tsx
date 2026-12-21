@@ -9,18 +9,27 @@ const statistics = [
 const activities = [
   "Student registration",
   "Teacher management",
+  "Class Patron Management",
   "Class management",
   "Examination management",
   "Results publication",
   "SMS notifications",
   "Payment management",
 ];
-
-const activityIcons = ["👨‍🎓", "👩‍🏫", "🏫", "📝", "📊", "📩", "💳"];
-
+const activityIcons = [
+  "👨‍🎓",
+  "👩‍🏫",
+  "🛡️",
+  "🏫",
+  "📝",
+  "📊",
+  "📩",
+  "💳",
+];
 const activityLinks: Record<string, string> = {
   "Student registration": "/admin/students",
   "Teacher management": "/admin/teachers",
+  "Class Patron Management": "/admin/class-patrons",
   "Class management": "/admin/classes",
   "Examination management": "/admin/results",
   "Results publication": "/admin/results",
