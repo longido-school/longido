@@ -64,36 +64,92 @@ export default function ClassPatronDashboard() {
 
         setFullName(profile.full_name || "Class Patron");
 
+        
         const { data: patronAssignments, error: assignmentError } =
           await supabase
             .from("class_patron_assignments")
-            .select(`
-              id,
-              class_id,
-              classes (
-                id,
-                class_name,
-                school_level
-              )
-            `)
+            .select("id, class_id")
             .eq("teacher_id", userId)
             .eq("is_active", true);
 
-        if (assignmentError) {
-          setError("Imeshindikana kupata Form ulizopangiwa.");
+      if (assignmentError) {
+  console.error("ASSIGNMENT ERROR MESSAGE:", assignmentError.message);
+  console.error("ASSIGNMENT ERROR CODE:", assignmentError.code);
+  console.error("ASSIGNMENT ERROR DETAILS:", assignmentError.details);
+  console.error("ASSIGNMENT ERROR HINT:", assignmentError.hint);
+
+  setError(
+    `Error: ${assignmentError.message || "Unknown error"} | Code: ${assignmentError.code || "N/A"}`
+  );
+  return;
+}
+
+        const classIds = (patronAssignments || [])
+          .map((item) => item.class_id)
+          .filter((id): id is string => Boolean(id));
+
+        if (classIds.length === 0) {
+          setAssignments([]);
           return;
         }
 
-        const loadedAssignments =
-          (patronAssignments || []) as unknown as PatronAssignment[];
+        const { data: classes, error: classesError } = await supabase
+          .from("classes")
+          .select("id, class_name, school_level")
+          .in("id", classIds);
+
+        if (classesError) {
+          console.error("CLASSES ERROR:", classesError);
+          setError(
+            `Imeshindikana kupata taarifa za Form: ${classesError.message}`
+          );
+          return;
+        }
+
+        const loadedAssignments: PatronAssignment[] =
+          (patronAssignments || []).map((assignment) => ({
+            id: assignment.id,
+            class_id: assignment.class_id,
+            classes:
+              classes?.find((item) => item.id === assignment.class_id) || null,
+          }));
 
         setAssignments(loadedAssignments);
 
-        const classIds = loadedAssignments
-          .map((item) => item.class_id)
-          .filter(Boolean);
+        const classNames = loadedAssignments
+          .map((item) => item.classes?.class_name)
+          .filter((name): name is string => Boolean(name));
 
-        if (classIds.length > 0) {
+        if (classNames.length > 0) {
+          const { count: students, error: studentsError } = await supabase
+            .from("students")
+            .select("id", { count: "exact", head: true })
+            .in("class_name", classNames);
+
+          if (studentsError) {
+            console.error("STUDENTS ERROR:", studentsError);
+            setError(
+              "Form imepatikana, lakini idadi ya wanafunzi haijapatikana."
+            );
+          } else {
+            setStudentCount(students || 0);
+          }
+        }
+
+        const { count: groups, error: groupsError } = await supabase
+          .from("class_groups")
+          .select("id", { count: "exact", head: true })
+          .in("class_id", classIds);
+
+        if (groupsError) {
+  console.error("GROUP ERROR MESSAGE:", groupsError.message);
+  console.error("GROUP ERROR CODE:", groupsError.code);
+  console.error("GROUP ERROR DETAILS:", groupsError.details);
+  console.error("GROUP ERROR HINT:", groupsError.hint);
+} else {
+  setGroupCount(groups || 0);
+}
+ {
           const { count: students, error: studentsError } =
             await supabase
               .from("students")
