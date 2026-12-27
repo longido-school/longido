@@ -19,14 +19,15 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setResetMessage("");
 
     const { data, error: loginError } =
       await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
-    if (loginError) {
+    if (loginError || !data.user) {
       setError("Email au password si sahihi. Tafadhali jaribu tena.");
       setLoading(false);
       return;
@@ -34,45 +35,66 @@ export default function LoginPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("role")
+      .select("is_active")
       .eq("id", data.user.id)
       .single();
 
-    if (profileError || !profile) {
-      console.error("PROFILE ERROR:", profileError);
-
+    if (
+      profileError ||
+      !profile ||
+      profile.is_active !== true
+    ) {
       await supabase.auth.signOut();
 
       setError(
         profileError
           ? `Profile Error: ${profileError.message}`
-          : "Profile haijapatikana."
+          : "Akaunti hii haijawezeshwa. Wasiliana na Administrator."
       );
 
       setLoading(false);
       return;
     }
 
-    if (profile.role === "admin") {
-      router.push("/admin");
-    } else {
-      router.push("/teacher");
+    const { data: roles, error: rolesError } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id)
+      .eq("is_active", true);
+
+    if (rolesError || !roles || roles.length === 0) {
+      console.error("USER ROLES ERROR:", rolesError);
+
+      await supabase.auth.signOut();
+
+      setError(
+        rolesError
+          ? "Imeshindikana kupata ruhusa za akaunti yako."
+          : "Akaunti yako haina role iliyo active. Wasiliana na Administrator."
+      );
+
+      setLoading(false);
+      return;
     }
 
+    router.replace("/select-role");
     router.refresh();
   }
 
   async function handleForgotPassword() {
     setResetMessage("");
 
-    if (!email) {
+    if (!email.trim()) {
       setResetMessage("Tafadhali weka email yako kwanza.");
       return;
     }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/update-password`,
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim(),
+      {
+        redirectTo: `${window.location.origin}/update-password`,
+      }
+    );
 
     if (error) {
       setResetMessage(error.message);
@@ -97,7 +119,7 @@ export default function LoginPage() {
           </p>
 
           <h2 className="text-xl font-semibold mt-7 text-slate-800">
-            Admin / Teacher Login
+            Staff Login
           </h2>
         </div>
 
@@ -113,6 +135,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
+              autoComplete="username"
               className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -129,6 +152,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 className="w-full border rounded-lg p-3 pr-12 outline-none focus:ring-2 focus:ring-blue-500"
               />
 
