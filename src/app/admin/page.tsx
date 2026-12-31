@@ -21,6 +21,7 @@ const activities = [
   "Results publication",
   "SMS notifications",
   "Payment management",
+  "Account Settings",
 ];
 
 const activityIcons = [
@@ -33,6 +34,7 @@ const activityIcons = [
   "📊",
   "📩",
   "💳",
+  "⚙️",
 ];
 
 const activityLinks: Record<string, string> = {
@@ -43,6 +45,7 @@ const activityLinks: Record<string, string> = {
   "Streams & Combinations Management": "/admin/streams",
   "Examination management": "/admin/results",
   "Results publication": "/admin/results",
+  "Account Settings": "/admin/settings",
 };
 
 export default function AdminDashboard() {

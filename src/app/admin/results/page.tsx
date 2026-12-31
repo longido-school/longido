@@ -182,7 +182,7 @@ export default function ResultsManagement() {
         exam_type: examType.toLowerCase(),
         academic_year: year,
         description: description.trim() || null,
-        access_fee_tsh: 50,
+       access_fee_tsh: 500,
         created_by: authData.user?.id ?? null,
       })
       .select("*")
@@ -833,7 +833,7 @@ export default function ResultsManagement() {
             </div>
 
             <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-900">
-              Results access fee: <strong>TSh 50</strong> per examination.
+              Results access fee: <strong>TSh 500</strong> per examination.
             </div>
 
             <button
