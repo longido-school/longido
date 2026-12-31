@@ -16,10 +16,10 @@ export default function Home() {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex items-center gap-6 text-sm font-semibold">
-            <a href="#home" className="hover:text-blue-700">Home</a>
-            <a href="#portals" className="hover:text-blue-700">Portals</a>
-            <a href="#results" className="hover:text-blue-700">Results</a>
-            <a href="#about" className="hover:text-blue-700">About Us</a>
+            <a href="home" className="hover:text-blue-700">Home</a>
+            <a href="portals" className="hover:text-blue-700">Portals</a>
+            <a href="results" className="hover:text-blue-700">Results</a>
+            <a href="about" className="hover:text-blue-700">About Us</a>
             <a href="/login" className="bg-blue-900 text-white px-4 py-2 rounded-lg hover:bg-blue-800">
               Login
             </a>
@@ -33,10 +33,10 @@ export default function Home() {
             </summary>
 
             <div className="absolute right-0 top-12 w-56 bg-white rounded-xl shadow-xl border p-3 flex flex-col gap-1">
-              <a href="#home" className="p-3 rounded-lg hover:bg-blue-50">Home</a>
-              <a href="#portals" className="p-3 rounded-lg hover:bg-blue-50">Portals</a>
-              <a href="#results" className="p-3 rounded-lg hover:bg-blue-50">Results</a>
-              <a href="#about" className="p-3 rounded-lg hover:bg-blue-50">About Us</a>
+              <a href="home" className="p-3 rounded-lg hover:bg-blue-50">Home</a>
+              <a href="/portals" className="p-3 rounded-lg hover:bg-blue-50">Portals</a>
+              <a href="/results" className="p-3 rounded-lg hover:bg-blue-50">Results</a>
+              <a href="/about" className="p-3 rounded-lg hover:bg-blue-50">About Us</a>
               <a href="/login" className="p-3 rounded-lg bg-blue-900 text-white text-center font-bold">
                 Login
               </a>

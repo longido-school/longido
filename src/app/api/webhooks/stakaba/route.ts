@@ -1,7 +1,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-
+export async function GET() {
+  return NextResponse.json({
+    success: true,
+    message: "Stakaba webhook endpoint is active.",
+  });
+}
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
